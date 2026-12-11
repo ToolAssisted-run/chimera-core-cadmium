@@ -284,6 +284,7 @@ if [ -z "$chimera_root" ] || [ ! -x "$engine" ] || [ ! -f "$package" ]; then
 	why="set CHIMERA_ROOT to a Chimera checkout with build/meson-linux/chimera-run and the package (waterbox/build-package.sh -r <it>)"
 	report "frontend:picture" SKIP "$why"
 	report "frontend:states" SKIP "$why"
+	report "frontend:turbo-states" SKIP "$why"
 	report "frontend:movie" SKIP "$why"
 else
 	game="$gif/superneatboy.gif"
@@ -310,6 +311,16 @@ else
 		report "frontend:states" PASS "the same movie with the engine's save and load before every frame: the same picture at frame $shot ($verdict)"
 	else
 		report "frontend:states" FAIL "chimera-run --rerecord exit $stated; pictures: $verdict; $(tail -1 "$work/fe-states.out")"
+	fi
+	# a Turbo seek runs frames without drawing them and stores states on the
+	# way: each must be the same bytes as a state stored after the same
+	# frames drawn (Chimera's turbo states check)
+	crun_game "$package" "$game" "$work/fe.movie" --check-turbo-states 100,200,380 > "$work/fe-turbo.out" 2>&1
+	turbo=$?
+	if [ "$turbo" = 0 ] && [ "$(grep -c ': the same' "$work/fe-turbo.out")" = 3 ]; then
+		report "frontend:turbo-states" PASS "the same movie: a state stored at frames 100, 200 and 380 is the same bytes whether the frames before it were drawn or not (as a Turbo seek runs them)"
+	else
+		report "frontend:turbo-states" FAIL "chimera-run --check-turbo-states exit $turbo; $(grep -m1 -A1 'differs\|rror' "$work/fe-turbo.out" | tr '\n' ' ' | cut -c1-120)"
 	fi
 	bars="$(grep -m1 '^|' "$work/fe.movie" | tr -cd '|' | wc -c)"
 	cols="$(grep -m1 '^|' "$work/fe.movie" | tr -d '|\r\n' | wc -c)"

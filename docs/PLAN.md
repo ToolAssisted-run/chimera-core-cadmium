@@ -230,6 +230,22 @@ Each test was seen to fail once:
   a loop's), and `frontend:` tests in an earlier core taught that
   `chimera-run` without `--record` plays an empty movie's zero frames.
 
+## 2026-12-11: the test script runs Chimera's turbo states check
+
+Chimera's Turbo seek runs frames without drawing them
+(`SetRenderingEnabled(0)`) and stores states on the way. Such a state must
+be the same bytes as one stored after the same frames drawn, or TAStudio's
+state history check reports it as bad. The owner decided that every core's
+test script checks this (user-decided, 2026-12-10). This core already
+passes: it does not export `SetRenderingEnabled`, so Chimera cannot turn its
+drawing off, and every frame writes the picture.
+
+`run-gate.sh` now has `frontend:turbo-states`: `chimera-run
+--check-turbo-states 100,200,380` on the Super Neat Boy movie the other
+frontend tests play. It passes (224,440-byte states, the check's four runs
+in well under a second). With a drawing switch added on purpose and kept in
+state memory, the test failed and named it.
+
 ## What is not done
 
 - Nobody has used the core in Chimera's window: no project made in the New
